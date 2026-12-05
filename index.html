@@ -494,13 +494,14 @@ footer a{color:var(--gold-2);font-weight:700}
       <button class="close-btn" id="closeAdmin" aria-label="إغلاق لوحة التحكم">✕</button>
     </div>
     <div class="admin-body">
-      <div class="admin-login" id="adminLogin">
-        <div class="field">
-          <label for="adminPass">كلمة سر المدير</label>
-          <input type="password" id="adminPass" autocomplete="current-password" placeholder="اكتب كلمة السر">
+      <div class="admin-login" id="adminGate">
+        <h4 style="margin:0 0 8px;font-size:17px;font-weight:900;color:var(--gold-2)">اللوحة الحقيقية موجودة في نسخة السيرفر</h4>
+        <p style="margin:0 0 12px;color:var(--muted);font-size:14.5px;line-height:1.8">دي نسخة GitHub الثابتة اللي بتتبعت للعملاء — نسخة عرض بس، مفيهاش لوحة تحكم ولا طلبات محفوظة، فمفيش كلمة سر هتفتح هنا. لوحة التحكم الحقيقية — بالطلبات المحفوظة، وتعديل الخدمات والأسعار والباقات — موجودة في نسخة السيرفر، وكلمة السر بتشتغل هناك.</p>
+        <button class="btn btn-gold" id="openServerPanel" style="width:100%">فتح لوحة التحكم</button>
+        <div id="serverPanelHint" style="display:none;margin-top:14px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px">
+          <p style="margin:0;color:var(--text);font-size:14.5px;line-height:1.8"><b style="color:var(--gold-2)">ازاي تفتحها؟</b><br>افتح نسخة السيرفر من Muse — الكارت اللي في المحادثة — ودوس على ⚙ لوحة التحكم هناك، وسجّل دخول بكلمة السر بتاعتك. هتلاقي طلبات العملاء محفوظة في تبويب «الطلبات»، وكل تعديلات المتجر من نفس اللوحة.</p>
         </div>
-        <button class="btn btn-gold" id="adminLoginBtn" style="width:100%">دخول لوحة التحكم</button>
-        <p class="admin-error" id="adminError"></p>
+        <button class="btn btn-ghost" id="adminGateClose" style="width:100%;margin-top:12px">متابعة تصفح المتجر</button>
       </div>
 
       <div id="adminDash" style="display:none;flex-direction:column;gap:26px">
@@ -1058,9 +1059,11 @@ document.getElementById("langToggle").addEventListener("click", function(){
 });
 
 /* ============ ADMIN PANEL ============ */
-/* Admin gate removed: a static page cannot hold a password securely.
-   Real password verification + persistent store settings need a server-backed build. */
-var adminAuthed = false;
+/* This static (GitHub / public) build has no admin login: there is no
+   server here to verify a password or store orders, so the gear button
+   opens a signpost to the real panel in the server-backed version,
+   where the password is verified on the server. No credential is
+   embedded in this page. */
 var CAT_LABELS = {identity:"لوجو وهوية بصرية", social:"سوشيال ميديا", print:"مطبوعات", digital:"ديجيتال وموشن"};
 var CAT_LABELS_EN = {identity:"Logo & Brand Identity", social:"Social Media", print:"Print", digital:"Digital & Motion"};
 var WA_GREETING_AR = "مرحباً، عايز أستفسر عن خدمة تصميم";
@@ -1253,37 +1256,24 @@ function applyState(state){
   renderAdminProducts(); renderAdminProjects(); renderAdminPackages();
 }
 
-/* --- admin open / login --- */
+/* --- admin signpost (static build: no login here) --- */
 function openAdmin(){
   closeCart();
   document.getElementById("adminOverlay").classList.add("open");
-  if(!adminAuthed) setTimeout(function(){ document.getElementById("adminPass").focus(); }, 50);
 }
 function closeAdmin(){ document.getElementById("adminOverlay").classList.remove("open"); }
 document.getElementById("openAdmin").addEventListener("click", openAdmin);
 document.getElementById("openAdminFooter").addEventListener("click", openAdmin);
 document.getElementById("closeAdmin").addEventListener("click", closeAdmin);
 document.getElementById("adminOverlay").addEventListener("click", function(e){ if(e.target===this) closeAdmin(); });
-function tryLogin(){
-  if(false){ /* credential check intentionally disabled on the static build */
-    adminAuthed = true;
-    document.getElementById("adminError").textContent = "";
-    document.getElementById("adminLogin").style.display = "none";
-    var dash = document.getElementById("adminDash"); dash.style.display = "flex";
-    document.getElementById("setWhatsapp").value = WHATSAPP_NUMBER;
-    renderAdminProducts(); renderAdminProjects(); renderAdminPackages();
-  } else {
-    document.getElementById("adminError").textContent = "كلمة السر غلط — حاول تاني.";
-  }
-}
-document.getElementById("adminLoginBtn").addEventListener("click", tryLogin);
-document.getElementById("adminPass").addEventListener("keydown", function(e){ if(e.key==="Enter") tryLogin(); });
-document.getElementById("adminLogout").addEventListener("click", function(){
-  adminAuthed = false;
-  document.getElementById("adminPass").value = "";
-  document.getElementById("adminDash").style.display = "none";
-  document.getElementById("adminLogin").style.display = "block";
+document.getElementById("openServerPanel").addEventListener("click", function(){
+  var hint = document.getElementById("serverPanelHint");
+  if(hint) hint.style.display = "block";
+  if(typeof showToast === "function") showToast("اللوحة الحقيقية في نسخة السيرفر — افتحها من كارت Muse في المحادثة");
 });
+document.getElementById("adminGateClose").addEventListener("click", closeAdmin);
+var logoutBtn = document.getElementById("adminLogout");
+if(logoutBtn) logoutBtn.addEventListener("click", closeAdmin);
 
 /* --- admin saves --- */
 document.getElementById("saveWhatsapp").addEventListener("click", function(){
